@@ -1,0 +1,87 @@
+He acts as a software architect, full-stack developer and UX designer specialized in educational platforms.
+I need to create an e-learning platform for internal business training that can run on Replit.
+The system must be simple, functional and scalable.
+________________________________________
+Objective
+Create a platform where employees can:
+•	Access Courses
+•	Consume educational content
+•	Conduct Evaluations
+•	record learning progress.
+________________________________________
+User roles
+AdministratorTutorParticipant
+________________________________________
+Main functions
+User Management:
+•	login with username and password
+•	User activity log
+Course Management:
+•	Create courses
+•	Create modules within the course
+•	Upload educational content
+Educational Content:
+•	Text
+•	Images
+•	Video
+•	PDF documents
+Evaluations:
+•	Multiple Choice Questions
+•	Recording Notes
+•	Visualization of results
+________________________________________
+Visual design
+The platform should have a modern design.
+Main Logo
+ 
+Secondary logo 
+ 
+Main colors:
+•	Hex #183040
+Colors
+•	Green voi #41C819
+•	Intermediate green voi #7CD960
+•	Light green voi #C1EDB3
+•	Grey voi #ABABAB
+•	Intermediate gray voi #CBCBCB
+•	Light gray voi #E9E9E9
+Visual style:
+•	Course Cards
+•	Progress dashboard
+•	Large buttons
+•	Simple navigation
+Typography:
+
+•	Nunito Regular
+•	Nunito Bold
+•	Montserrat Regular
+•	Montserrat Bold
+It must be responsive (work on cell phones and computers).
+________________________________________
+Technical requirements
+Technologies:
+Frontend:
+•	HTML
+•	CSS
+•	JavaScript
+Simple Backend:
+•	Node.js
+The code should be organized and commented.
+________________________________________
+Deliverables
+Generate:
+1.	Structure of complete project folders 
+2.	Initial project files
+3.	Initial Functional Code
+4.	explanation of how to run it in Replit
+5.	Recommendations for scaling the system.
+Organize the project with this structure:
+•	/project /public index.html styles.css script.js /server server.js package.json
+________________________________________Scope of the first version
+Generate an MVP (minimum functional version) first  with:
+•	Simple login screen
+•	Course Panel
+•	Module Visualization
+•	Basic Questionnaire
+•	Simple Progress Record
+

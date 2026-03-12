@@ -1,0 +1,13 @@
+packages:
+  "framer-motion": "For fluid page transitions, layout animations, and interactive elements"
+  "date-fns": "For formatting creation dates and activity timestamps"
+  "react-markdown": "For rendering rich text content within learning modules"
+  "recharts": "For rendering progress and activity charts on the dashboard"
+
+images:
+  - path: "artifacts/elearning/public/images/auth-bg.png"
+    description: "Abstract corporate geometric background in deep navy blue (#183040) with subtle vibrant green (#059669) light leaks and modern translucent glassmorphism shapes, highly professional."
+    aspect_ratio: "16:9"
+  - path: "artifacts/elearning/public/images/course-placeholder.png"
+    description: "Modern abstract background for a corporate e-learning course cover, minimal 3d shapes in navy blue and emerald green, studio lighting."
+    aspect_ratio: "16:9"

@@ -1,15 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: VOI E-Learning Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: Auth
+    description: Browser authentication endpoints.
+  - name: Users
+    description: User management
+  - name: Courses
+    description: Course management
+  - name: Modules
+    description: Module management
+  - name: Contents
+    description: Educational content management
+  - name: Evaluations
+    description: Quiz and evaluation management
+  - name: Progress
+    description: Learning progress tracking
+  - name: Activity
+    description: User activity logs
 paths:
   /healthz:
     get:
@@ -24,7 +39,648 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        '302':
+          description: Redirect to the returnTo path on success.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+
+  /users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      summary: List all users (admin only)
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: getMyProfile
+      summary: Get current user profile
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+  /users/{userId}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: Get a user by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    patch:
+      tags: [Users]
+      operationId: updateUser
+      summary: Update a user (admin only)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserBody'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /courses:
+    get:
+      tags: [Courses]
+      operationId: listCourses
+      summary: List all courses
+      responses:
+        '200':
+          description: List of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+    post:
+      tags: [Courses]
+      operationId: createCourse
+      summary: Create a course (admin or tutor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCourseBody'
+      responses:
+        '201':
+          description: Course created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+  /courses/{courseId}:
+    get:
+      tags: [Courses]
+      operationId: getCourse
+      summary: Get a course by ID
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Course found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    patch:
+      tags: [Courses]
+      operationId: updateCourse
+      summary: Update a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCourseBody'
+      responses:
+        '200':
+          description: Course updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+    delete:
+      tags: [Courses]
+      operationId: deleteCourse
+      summary: Delete a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /courses/{courseId}/modules:
+    get:
+      tags: [Modules]
+      operationId: listModules
+      summary: List modules for a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of modules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Module'
+    post:
+      tags: [Modules]
+      operationId: createModule
+      summary: Create a module in a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateModuleBody'
+      responses:
+        '201':
+          description: Module created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+  /modules/{moduleId}:
+    patch:
+      tags: [Modules]
+      operationId: updateModule
+      summary: Update a module
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateModuleBody'
+      responses:
+        '200':
+          description: Module updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+    delete:
+      tags: [Modules]
+      operationId: deleteModule
+      summary: Delete a module
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /modules/{moduleId}/contents:
+    get:
+      tags: [Contents]
+      operationId: listContents
+      summary: List content items in a module
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of content items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Content'
+    post:
+      tags: [Contents]
+      operationId: createContent
+      summary: Add content to a module
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContentBody'
+      responses:
+        '201':
+          description: Content created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Content'
+  /contents/{contentId}:
+    patch:
+      tags: [Contents]
+      operationId: updateContent
+      summary: Update a content item
+      parameters:
+        - name: contentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContentBody'
+      responses:
+        '200':
+          description: Content updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Content'
+    delete:
+      tags: [Contents]
+      operationId: deleteContent
+      summary: Delete a content item
+      parameters:
+        - name: contentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /courses/{courseId}/evaluations:
+    get:
+      tags: [Evaluations]
+      operationId: listEvaluations
+      summary: List evaluations for a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of evaluations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Evaluation'
+    post:
+      tags: [Evaluations]
+      operationId: createEvaluation
+      summary: Create an evaluation for a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEvaluationBody'
+      responses:
+        '201':
+          description: Evaluation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluation'
+  /evaluations/{evaluationId}:
+    get:
+      tags: [Evaluations]
+      operationId: getEvaluation
+      summary: Get an evaluation with its questions
+      parameters:
+        - name: evaluationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Evaluation found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationWithQuestions'
+  /evaluations/{evaluationId}/questions:
+    post:
+      tags: [Evaluations]
+      operationId: addQuestion
+      summary: Add a question to an evaluation
+      parameters:
+        - name: evaluationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuestionBody'
+      responses:
+        '201':
+          description: Question added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+  /questions/{questionId}:
+    patch:
+      tags: [Evaluations]
+      operationId: updateQuestion
+      summary: Update a question
+      parameters:
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateQuestionBody'
+      responses:
+        '200':
+          description: Question updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+    delete:
+      tags: [Evaluations]
+      operationId: deleteQuestion
+      summary: Delete a question
+      parameters:
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+  /evaluations/{evaluationId}/attempts:
+    post:
+      tags: [Evaluations]
+      operationId: submitAttempt
+      summary: Submit an evaluation attempt
+      parameters:
+        - name: evaluationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitAttemptBody'
+      responses:
+        '201':
+          description: Attempt submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResult'
+    get:
+      tags: [Evaluations]
+      operationId: listMyAttempts
+      summary: List my attempts for an evaluation
+      parameters:
+        - name: evaluationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of attempts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttemptResult'
+
+  /progress:
+    get:
+      tags: [Progress]
+      operationId: listMyProgress
+      summary: Get my overall learning progress
+      responses:
+        '200':
+          description: Progress list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Progress'
+    post:
+      tags: [Progress]
+      operationId: markModuleComplete
+      summary: Mark a module as complete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkProgressBody'
+      responses:
+        '201':
+          description: Progress recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+  /courses/{courseId}/progress:
+    get:
+      tags: [Progress]
+      operationId: getCourseProgress
+      summary: Get my progress for a specific course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Course progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseProgress'
+
+  /activity:
+    get:
+      tags: [Activity]
+      operationId: listActivityLog
+      summary: Get activity log (admin only)
+      responses:
+        '200':
+          description: Activity log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityLog'
+
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — Bearer <sid>.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +690,395 @@ components:
       required:
         - status
 
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl, role]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+        role:
+          type: string
+          enum: [admin, tutor, participant]
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    User:
+      type: object
+      required: [id, replitId, firstName, lastName, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        replitId:
+          type: string
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        email:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+        role:
+          type: string
+          enum: [admin, tutor, participant]
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateUserBody:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [admin, tutor, participant]
+
+    Course:
+      type: object
+      required: [id, title, description, createdAt, createdByUserId]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        coverImageUrl:
+          type: [string, 'null']
+        isPublished:
+          type: boolean
+        createdByUserId:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateCourseBody:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        coverImageUrl:
+          type: string
+        isPublished:
+          type: boolean
+
+    UpdateCourseBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        coverImageUrl:
+          type: string
+        isPublished:
+          type: boolean
+
+    Module:
+      type: object
+      required: [id, courseId, title, orderIndex, createdAt]
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        orderIndex:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateModuleBody:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        orderIndex:
+          type: integer
+
+    UpdateModuleBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        orderIndex:
+          type: integer
+
+    Content:
+      type: object
+      required: [id, moduleId, contentType, title, orderIndex, createdAt]
+      properties:
+        id:
+          type: integer
+        moduleId:
+          type: integer
+        contentType:
+          type: string
+          enum: [text, image, video, pdf]
+        title:
+          type: string
+        body:
+          type: [string, 'null']
+        url:
+          type: [string, 'null']
+        orderIndex:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateContentBody:
+      type: object
+      required: [contentType, title]
+      properties:
+        contentType:
+          type: string
+          enum: [text, image, video, pdf]
+        title:
+          type: string
+        body:
+          type: string
+        url:
+          type: string
+        orderIndex:
+          type: integer
+
+    UpdateContentBody:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum: [text, image, video, pdf]
+        title:
+          type: string
+        body:
+          type: string
+        url:
+          type: string
+        orderIndex:
+          type: integer
+
+    Evaluation:
+      type: object
+      required: [id, courseId, title, createdAt]
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        passingScore:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateEvaluationBody:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        passingScore:
+          type: integer
+
+    Question:
+      type: object
+      required: [id, evaluationId, questionText, options, correctOptionIndex, orderIndex]
+      properties:
+        id:
+          type: integer
+        evaluationId:
+          type: integer
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+        orderIndex:
+          type: integer
+
+    CreateQuestionBody:
+      type: object
+      required: [questionText, options, correctOptionIndex]
+      properties:
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+        orderIndex:
+          type: integer
+
+    UpdateQuestionBody:
+      type: object
+      properties:
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+        orderIndex:
+          type: integer
+
+    EvaluationWithQuestions:
+      type: object
+      required: [id, courseId, title, createdAt, questions]
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        passingScore:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+
+    SubmitAttemptBody:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, selectedOptionIndex]
+            properties:
+              questionId:
+                type: integer
+              selectedOptionIndex:
+                type: integer
+
+    AttemptResult:
+      type: object
+      required: [id, evaluationId, userId, score, totalQuestions, passed, createdAt]
+      properties:
+        id:
+          type: integer
+        evaluationId:
+          type: integer
+        userId:
+          type: integer
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+        passed:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    Progress:
+      type: object
+      required: [id, userId, moduleId, courseId, completedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        moduleId:
+          type: integer
+        courseId:
+          type: integer
+        completedAt:
+          type: string
+          format: date-time
+
+    MarkProgressBody:
+      type: object
+      required: [moduleId, courseId]
+      properties:
+        moduleId:
+          type: integer
+        courseId:
+          type: integer
+
+    CourseProgress:
+      type: object
+      required: [courseId, totalModules, completedModules, percentComplete]
+      properties:
+        courseId:
+          type: integer
+        totalModules:
+          type: integer
+        completedModules:
+          type: integer
+        percentComplete:
+          type: number
+
+    ActivityLog:
+      type: object
+      required: [id, userId, action, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        action:
+          type: string
+        details:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
