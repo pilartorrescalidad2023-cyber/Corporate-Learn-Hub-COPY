@@ -6,14 +6,16 @@ import { ArrowLeft, CheckCircle2, XCircle, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useT } from "@/i18n";
 
 export function Evaluation() {
   const [, params] = useRoute("/evaluations/:id");
   const evaluationId = parseInt(params?.id || "0");
+  const t = useT();
 
-  const { data: evaluation, isLoading } = useGetEvaluation(evaluationId, { query: { enabled: !!evaluationId }});
-  const { data: attempts, refetch: refetchAttempts } = useListMyAttempts(evaluationId, { query: { enabled: !!evaluationId }});
-  
+  const { data: evaluation, isLoading } = useGetEvaluation(evaluationId, { query: { enabled: !!evaluationId } });
+  const { data: attempts, refetch: refetchAttempts } = useListMyAttempts(evaluationId, { query: { enabled: !!evaluationId } });
+
   const { mutate: submit, isPending } = useSubmitAttempt({
     mutation: {
       onSuccess: () => refetchAttempts()
@@ -21,14 +23,11 @@ export function Evaluation() {
   });
 
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  
-  // If user already took it and passed, show results. 
-  // For simplicity, we just look at the most recent attempt.
-  const latestAttempt = attempts?.[attempts.length - 1];
-  const hasPassed = attempts?.some(a => a.passed);
 
-  if (isLoading) return <div className="p-12 text-center text-primary font-bold animate-pulse">Loading evaluation...</div>;
-  if (!evaluation) return <div className="p-12 text-center text-destructive">Evaluation not found.</div>;
+  const latestAttempt = attempts?.[attempts.length - 1];
+
+  if (isLoading) return <div className="p-12 text-center text-primary font-bold animate-pulse">{t.evaluation.loading}</div>;
+  if (!evaluation) return <div className="p-12 text-center text-destructive">{t.evaluation.notFound}</div>;
 
   const handleSelect = (questionId: number, optionIndex: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: optionIndex }));
@@ -39,9 +38,8 @@ export function Evaluation() {
       questionId: parseInt(qId),
       selectedOptionIndex: oIdx
     }));
-    // Must answer all questions
     if (formattedAnswers.length < evaluation.questions.length) {
-      alert("Please answer all questions before submitting.");
+      alert(t.evaluation.answerAllQuestions);
       return;
     }
     submit({ evaluationId, data: { answers: formattedAnswers } });
@@ -53,7 +51,7 @@ export function Evaluation() {
   return (
     <div className="max-w-3xl mx-auto space-y-8 pb-12">
       <Link href={`/courses/${evaluation.courseId}`} className="inline-flex items-center text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
-        <ArrowLeft className="h-4 w-4 mr-1" /> Back to Course
+        <ArrowLeft className="h-4 w-4 mr-1" /> {t.evaluation.backToCourse}
       </Link>
 
       <div className="bg-primary text-primary-foreground p-8 md:p-12 rounded-3xl shadow-xl relative overflow-hidden">
@@ -65,14 +63,14 @@ export function Evaluation() {
             {evaluation.title}
           </h1>
           <p className="text-primary-foreground/80 max-w-xl text-lg">
-            {evaluation.description || "Complete this evaluation to verify your understanding of the material."}
+            {evaluation.description || t.evaluation.defaultDescription}
           </p>
           <div className="mt-6 flex gap-4">
             <span className="px-3 py-1 bg-black/20 rounded-lg text-sm font-bold">
-              Passing Score: {evaluation.passingScore || 70}%
+              {t.evaluation.passingScore.replace("{{score}}", String(evaluation.passingScore || 70))}
             </span>
             <span className="px-3 py-1 bg-black/20 rounded-lg text-sm font-bold">
-              {evaluation.questions.length} Questions
+              {t.evaluation.questions.replace("{{count}}", String(evaluation.questions.length))}
             </span>
           </div>
         </div>
@@ -90,15 +88,17 @@ export function Evaluation() {
                 )}
               </div>
               <h2 className="text-3xl font-extrabold font-display mb-2 text-foreground">
-                {latestAttempt.passed ? "Congratulations! You Passed." : "Keep Trying. You Did Not Pass."}
+                {latestAttempt.passed ? t.evaluation.results.passed : t.evaluation.results.failed}
               </h2>
               <p className="text-muted-foreground text-lg mb-6">
-                You scored <span className="font-bold text-foreground">{latestAttempt.score}</span> out of {latestAttempt.totalQuestions}.
+                {t.evaluation.results.scoreSummary
+                  .replace("{{score}}", String(latestAttempt.score))
+                  .replace("{{total}}", String(latestAttempt.totalQuestions))}
               </p>
-              
+
               {!latestAttempt.passed && (
                 <Button onClick={() => setAnswers({})} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 h-12 rounded-xl shadow-lg">
-                  Retake Evaluation
+                  {t.evaluation.results.retake}
                 </Button>
               )}
             </div>
@@ -108,7 +108,7 @@ export function Evaluation() {
         <div className="space-y-8">
           <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-md py-4 border-b border-border/50 -mx-4 px-4 sm:mx-0 sm:px-0">
             <div className="flex justify-between text-sm font-bold text-muted-foreground mb-2">
-              <span>Progress</span>
+              <span>{t.evaluation.progress}</span>
               <span className="text-primary">{Math.round(progressPercent)}%</span>
             </div>
             <Progress value={progressPercent} className="h-2" indicatorClassName="bg-accent" />
@@ -119,19 +119,19 @@ export function Evaluation() {
               <Card key={q.id} className="border-border/60 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-6 md:p-8">
                   <h3 className="text-lg font-bold font-display text-foreground mb-6">
-                    <span className="text-primary/50 mr-2">{qIndex + 1}.</span> 
+                    <span className="text-primary/50 mr-2">{qIndex + 1}.</span>
                     {q.questionText}
                   </h3>
                   <div className="space-y-3">
                     {q.options.map((opt, oIndex) => {
                       const isSelected = answers[q.id] === oIndex;
                       return (
-                        <label 
-                          key={oIndex} 
+                        <label
+                          key={oIndex}
                           className={`
                             flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all
-                            ${isSelected 
-                              ? "border-primary bg-primary/5 shadow-inner" 
+                            ${isSelected
+                              ? "border-primary bg-primary/5 shadow-inner"
                               : "border-border/60 hover:border-primary/30 hover:bg-muted/50"}
                           `}
                         >
@@ -142,9 +142,9 @@ export function Evaluation() {
                             {isSelected && <div className="h-3 w-3 rounded-full bg-primary" />}
                           </div>
                           <span className={`text-base font-medium ${isSelected ? "text-primary" : "text-foreground/80"}`}>{opt}</span>
-                          <input 
-                            type="radio" 
-                            name={`question-${q.id}`} 
+                          <input
+                            type="radio"
+                            name={`question-${q.id}`}
                             className="sr-only"
                             checked={isSelected}
                             onChange={() => handleSelect(q.id, oIndex)}
@@ -159,13 +159,13 @@ export function Evaluation() {
           </div>
 
           <div className="flex justify-end pt-6 pb-12 border-t border-border/50">
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               onClick={handleSubmit}
               disabled={isPending || !allAnswered}
               className="bg-accent hover:bg-accent/90 text-accent-foreground font-extrabold h-14 px-12 rounded-xl shadow-xl shadow-accent/20 transition-all hover:-translate-y-0.5"
             >
-              {isPending ? "Submitting..." : "Submit Answers"}
+              {isPending ? t.evaluation.submitting : t.evaluation.submitAnswers}
             </Button>
           </div>
         </div>

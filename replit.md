@@ -91,6 +91,16 @@ Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used b
 
 Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
 
+### `artifacts/elearning` (`@workspace/elearning`)
+
+React + Vite front-end for the VOI E-Learning platform. Uses the generated `@workspace/api-client-react` hooks and Replit Auth (`@workspace/replit-auth-web`).
+
+- **Internationalisation (i18n)**: All UI strings live in `src/i18n/es.ts`. A lightweight React context (`I18nContext`) and `useT()` hook expose translations across all components. The active locale is set via the `LOCALE` constant in `App.tsx`. Adding a new language means adding a new file in `src/i18n/` and registering it in the `locales` map — no dependencies needed.
+- **HTML lang**: `index.html` sets `<html lang="es">`.
+- **Role management**: Admins can change user roles (Administrador / Tutor / Participante) from the Admin Panel → Usuarios tab via a dropdown select. Tutors see roles as read-only text.
+- Pages: Login, Dashboard, Courses, CourseDetail, ModuleViewer, Evaluation, AdminPanel, NotFound.
+- `pnpm --filter @workspace/elearning run dev` — Vite dev server
+
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
