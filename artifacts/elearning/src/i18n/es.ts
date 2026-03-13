@@ -20,6 +20,9 @@ const es = {
     submitting: "Enviando...",
     tryAgain: "Inténtalo de nuevo.",
     nA: "N/A",
+    actions: "Acciones",
+    confirmDelete: "¿Estás seguro de que deseas eliminar este elemento? Esta acción no se puede deshacer.",
+    deleting: "Eliminando...",
   },
 
   auth: {
@@ -49,8 +52,8 @@ const es = {
   },
 
   dashboard: {
-    welcomeBack: "Bienvenido, {{name}}! 👋",
-    subtitle: "¿Listo para continuar tu camino de desarrollo profesional?",
+    welcomeBack: "Bienvenida, {{name}}! 👋",
+    subtitle: "¿Lista para continuar tu camino de desarrollo profesional?",
     browseCatalog: "Explorar catálogo",
     activeCourses: "Cursos activos",
     modulesCompleted: "Módulos completados",
@@ -75,7 +78,9 @@ const es = {
     noDescription: "Sin descripción para este curso.",
     dialog: {
       title: "Nuevo curso",
+      editTitle: "Editar curso",
       description: "Configura la base de una nueva experiencia de aprendizaje.",
+      editDescription: "Modifica la información del curso.",
       courseTitle: "Título del curso",
       courseTitlePlaceholder: "Ej. Habilidades avanzadas de liderazgo",
       descriptionLabel: "Descripción",
@@ -85,6 +90,8 @@ const es = {
       publishImmediately: "Publicar inmediatamente",
       creating: "Creando...",
       createCourse: "Crear curso",
+      updating: "Guardando...",
+      updateCourse: "Guardar cambios",
     },
   },
 
@@ -159,8 +166,22 @@ const es = {
     title: "Administración del sistema",
     subtitle: "Gestiona usuarios, supervisa cursos y monitorea la actividad de la plataforma.",
     tabs: {
+      stats: "Estadísticas",
       users: "Usuarios",
+      courses: "Cursos",
       activityLog: "Registro de actividad",
+    },
+    stats: {
+      title: "Estadísticas de la plataforma",
+      subtitle: "Resumen general del estado actual de la plataforma.",
+      totalUsers: "Usuarios registrados",
+      totalCourses: "Cursos publicados",
+      totalModules: "Módulos disponibles",
+      totalContents: "Recursos de contenido",
+      totalCompletions: "Módulos completados",
+      evaluationAttempts: "Intentos de evaluación",
+      loading: "Cargando estadísticas...",
+      error: "No se pudieron cargar las estadísticas.",
     },
     users: {
       loadingUsers: "Cargando usuarios...",
@@ -169,11 +190,26 @@ const es = {
       columnJoined: "Registro",
       columnRole: "Rol",
       noUsers: "No se encontraron usuarios.",
+      changeRoleSuccess: "Rol actualizado correctamente.",
       roles: {
         participant: "Participante",
         tutor: "Tutor",
         admin: "Administrador",
       },
+    },
+    courses: {
+      loadingCourses: "Cargando cursos...",
+      createCourse: "Crear curso",
+      columnTitle: "Título",
+      columnStatus: "Estado",
+      columnModules: "Módulos",
+      columnActions: "Acciones",
+      noCourses: "No hay cursos disponibles.",
+      editCourse: "Editar curso",
+      deleteCourse: "Eliminar curso",
+      confirmDelete: "¿Eliminar el curso \"{{title}}\"? Se eliminarán también todos sus módulos y contenidos. Esta acción es irreversible.",
+      published: "Publicado",
+      draft: "Borrador",
     },
     activity: {
       loadingActivity: "Cargando actividad...",
