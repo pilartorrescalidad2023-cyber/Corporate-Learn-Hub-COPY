@@ -21,6 +21,7 @@ export const questionsTable = pgTable("questions", {
   id: serial("id").primaryKey(),
   evaluationId: integer("evaluation_id").notNull().references(() => evaluationsTable.id, { onDelete: "cascade" }),
   questionText: text("question_text").notNull(),
+  questionType: text("question_type").notNull().default("multiple_choice"),
   options: jsonb("options").notNull().$type<string[]>(),
   correctOptionIndex: integer("correct_option_index").notNull(),
   orderIndex: integer("order_index").notNull().default(0),
